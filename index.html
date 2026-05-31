@@ -1,0 +1,1156 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+
+<title>AI 음악 추천 시스템</title>
+
+<link href="https://fonts.googleapis.com/css2?family=Pretendard:wght@400;500;600;700&display=swap" rel="stylesheet">
+
+<style>
+
+*{
+margin:0;
+padding:0;
+box-sizing:border-box;
+font-family:'Pretendard',sans-serif;
+}
+
+body{
+background:#0f1117;
+color:white;
+overflow-x:hidden;
+}
+
+header{
+padding:30px;
+text-align:center;
+font-size:32px;
+font-weight:700;
+background:linear-gradient(90deg,#7b2ff7,#f107a3);
+}
+
+.container{
+width:92%;
+max-width:1450px;
+margin:auto;
+padding:40px 0;
+}
+
+.section-title{
+font-size:28px;
+font-weight:700;
+margin-bottom:24px;
+}
+
+.genre-wrap{
+display:flex;
+flex-wrap:wrap;
+gap:12px;
+margin-bottom:24px;
+}
+
+.genre-btn{
+padding:12px 18px;
+border:none;
+border-radius:999px;
+background:#1d2230;
+color:white;
+font-weight:600;
+cursor:pointer;
+transition:0.2s;
+}
+
+.genre-btn:hover{
+transform:translateY(-2px);
+}
+
+.genre-btn.active{
+background:#f107a3;
+}
+
+.start-btn,
+.recommend-btn{
+
+padding:14px 24px;
+border:none;
+border-radius:14px;
+background:linear-gradient(90deg,#7b2ff7,#f107a3);
+color:white;
+font-size:16px;
+font-weight:700;
+cursor:pointer;
+transition:0.2s;
+}
+
+.start-btn:hover,
+.recommend-btn:hover{
+transform:scale(1.03);
+}
+
+.layout{
+display:grid;
+grid-template-columns:1fr 420px;
+gap:30px;
+margin-top:30px;
+}
+
+.music-grid{
+display:grid;
+grid-template-columns:repeat(auto-fill,minmax(260px,1fr));
+gap:22px;
+}
+
+.card{
+background:#171b26;
+border-radius:24px;
+padding:22px;
+transition:0.25s;
+}
+
+.card:hover{
+transform:translateY(-5px);
+}
+
+.song-title{
+font-size:20px;
+font-weight:700;
+margin-bottom:7px;
+}
+
+.artist{
+opacity:0.7;
+margin-bottom:16px;
+}
+
+.tags{
+display:flex;
+flex-wrap:wrap;
+gap:8px;
+margin-bottom:18px;
+}
+
+.tag{
+padding:6px 10px;
+border-radius:999px;
+background:#262c3d;
+font-size:12px;
+}
+
+.actions{
+display:flex;
+gap:10px;
+}
+
+.like-btn,
+.dislike-btn{
+
+flex:1;
+padding:11px;
+border:none;
+border-radius:12px;
+font-weight:700;
+cursor:pointer;
+transition:0.2s;
+}
+
+.like-btn{
+background:#19c964;
+color:white;
+}
+
+.dislike-btn{
+background:#ff4d67;
+color:white;
+}
+
+.like-btn:hover,
+.dislike-btn:hover{
+transform:scale(1.03);
+}
+
+.reason{
+margin-top:16px;
+font-size:13px;
+opacity:0.8;
+line-height:1.6;
+}
+
+.side-panel{
+background:#171b26;
+border-radius:24px;
+padding:25px;
+height:fit-content;
+position:sticky;
+top:20px;
+}
+
+.side-title{
+font-size:24px;
+font-weight:700;
+margin-bottom:24px;
+}
+
+.analysis-box{
+background:#202535;
+padding:18px;
+border-radius:18px;
+margin-bottom:20px;
+line-height:1.9;
+}
+
+.bar-wrap{
+margin-top:12px;
+}
+
+.bar-title{
+font-size:14px;
+margin-bottom:7px;
+opacity:0.8;
+}
+
+.bar{
+width:100%;
+height:14px;
+background:#2a3044;
+border-radius:999px;
+overflow:hidden;
+}
+
+.bar-fill{
+height:100%;
+background:linear-gradient(90deg,#7b2ff7,#f107a3);
+border-radius:999px;
+transition:0.4s;
+}
+
+.genre-ranking{
+display:flex;
+flex-wrap:wrap;
+gap:10px;
+margin-top:12px;
+}
+
+.rank-tag{
+background:#2a3044;
+padding:8px 12px;
+border-radius:999px;
+font-size:13px;
+}
+
+.empty{
+opacity:0.7;
+line-height:1.8;
+}
+
+@media(max-width:1000px){
+
+.layout{
+grid-template-columns:1fr;
+}
+
+.side-panel{
+position:static;
+}
+
+}
+
+</style>
+</head>
+<body>
+
+<header>
+🎵 AI 음악 추천 시스템
+</header>
+
+<div class="container">
+
+<div class="section-title">
+좋아하는 장르를 선택하세요
+</div>
+
+<div class="genre-wrap" id="genreWrap"></div>
+
+<button class="start-btn" id="startBtn">
+선택 완료
+</button>
+
+<div class="layout">
+
+<div>
+
+<div class="section-title">
+추천 음악
+</div>
+
+<div class="music-grid" id="musicGrid"></div>
+
+<br>
+
+<button class="recommend-btn" id="recommendBtn" style="display:none;">
+다시 추천받기
+</button>
+
+</div>
+
+<div class="side-panel">
+
+<div class="side-title">
+취향 분석
+</div>
+
+<div class="analysis-box">
+
+<div>
+<b>선호 분위기</b>
+</div>
+
+<div class="bar-wrap">
+
+<div class="bar-title">
+잔잔함 ← → 신남
+</div>
+
+<div class="bar">
+<div class="bar-fill" id="energyBar" style="width:50%"></div>
+</div>
+
+</div>
+
+</div>
+
+<div class="analysis-box">
+
+<div>
+<b>선호 시대감</b>
+</div>
+
+<div class="bar-wrap">
+
+<div class="bar-title">
+옛날 ← → 최신
+</div>
+
+<div class="bar">
+<div class="bar-fill" id="eraBar" style="width:50%"></div>
+</div>
+
+</div>
+
+</div>
+
+<div class="analysis-box">
+
+<div>
+<b>선호 장르</b>
+</div>
+
+<div class="genre-ranking" id="genreRanking">
+
+<div class="empty">
+좋아요 데이터를 분석 중입니다.
+</div>
+
+</div>
+
+</div>
+
+<div class="analysis-box">
+
+<div>
+<b>AI 추천 방식</b>
+</div>
+
+<div style="margin-top:10px; line-height:1.8; opacity:0.85;">
+
+• 좋아요/싫어요 데이터를 학습<br>
+• 장르 간 연관성 분석<br>
+• 비슷한 분위기의 음악 추천<br>
+• 자카드 유사도 기반 장르 분석
+
+</div>
+
+</div>
+
+</div>
+
+</div>
+
+</div>
+
+<script>
+
+const songs = [
+
+{
+title:"빌려온 고양이 (Do the Dance)",
+artist:"아일릿",
+energy:4.3,
+era:5,
+genres:["K-POP","댄스"]
+},
+
+{
+title:"첫 만남은 계획대로 되지 않아",
+artist:"TWS",
+energy:4.1,
+era:5,
+genres:["K-POP"]
+},
+
+{
+title:"Drama",
+artist:"aespa",
+energy:3.0,
+era:5,
+genres:["K-POP","댄스"]
+},
+
+{
+title:"Super Shy",
+artist:"NewJeans",
+energy:4.8,
+era:5,
+genres:["K-POP","댄스"]
+},
+
+{
+title:"LOVE DIVE",
+artist:"IVE",
+energy:4.1,
+era:5,
+genres:["K-POP","댄스"]
+},
+
+{
+title:"FIESTA",
+artist:"아이즈원",
+energy:4.0,
+era:4,
+genres:["K-POP"]
+},
+
+{
+title:"에너제틱",
+artist:"워너원",
+energy:4.1,
+era:4,
+genres:["K-POP","댄스"]
+},
+
+{
+title:"사이렌",
+artist:"선미",
+energy:3.2,
+era:4,
+genres:["댄스","K-POP"]
+},
+
+{
+title:"Abracadabra",
+artist:"브라운아이드걸스",
+energy:4.3,
+era:2,
+genres:["댄스"]
+},
+
+{
+title:"붉은 노을",
+artist:"빅뱅",
+energy:5,
+era:2,
+genres:["K-POP","댄스"]
+},
+
+{
+title:"No.1",
+artist:"보아",
+energy:3.7,
+era:2,
+genres:["K-POP","댄스"]
+},
+
+{
+title:"REDRED",
+artist:"CORTIS",
+energy:5,
+era:5,
+genres:["댄스"]
+},
+
+{
+title:"어떻게 이별까지 사랑하겠어...",
+artist:"AKMU",
+energy:1,
+era:4,
+genres:["발라드"]
+},
+
+{
+title:"Love wins all",
+artist:"아이유",
+energy:2.1,
+era:5,
+genres:["발라드"]
+},
+
+{
+title:"헤어지자 말해요",
+artist:"박재정",
+energy:1,
+era:5,
+genres:["발라드"]
+},
+
+{
+title:"취중고백",
+artist:"김민석",
+energy:2.1,
+era:5,
+genres:["발라드"]
+},
+
+{
+title:"모든 날, 모든 순간",
+artist:"폴킴",
+energy:1.1,
+era:4,
+genres:["발라드"]
+},
+
+{
+title:"Marry Me",
+artist:"마크툽, 구윤회",
+energy:1.2,
+era:4,
+genres:["발라드"]
+},
+
+{
+title:"바보에게... 바보가",
+artist:"박명수",
+energy:1,
+era:2,
+genres:["발라드"]
+},
+
+{
+title:"사랑했나봐",
+artist:"SG 워너비",
+energy:1.7,
+era:2,
+genres:["발라드"]
+},
+
+{
+title:"To. X",
+artist:"태연",
+energy:3.1,
+era:5,
+genres:["R&B"]
+},
+
+{
+title:"눈, 코, 입",
+artist:"태양",
+energy:1.1,
+era:4,
+genres:["R&B"]
+},
+
+{
+title:"죽어도 못 보내",
+artist:"2am",
+energy:2.2,
+era:2,
+genres:["R&B"]
+},
+
+{
+title:"Memories",
+artist:"Maroon 5",
+energy:2.5,
+era:4,
+genres:["POP"]
+},
+
+{
+title:"사이렌 Remix",
+artist:"호미들",
+energy:4.3,
+era:5,
+genres:["랩","힙합"]
+},
+
+{
+title:"시차",
+artist:"우원재",
+energy:3.2,
+era:4,
+genres:["랩","힙합"]
+},
+
+{
+title:"Boys And Girls",
+artist:"지코",
+energy:4.6,
+era:4,
+genres:["랩","힙합"]
+},
+
+{
+title:"헤어지지 못하는 여자...",
+artist:"리쌍",
+energy:3.4,
+era:2,
+genres:["랩","힙합"]
+},
+
+{
+title:"개화 (Flowering)",
+artist:"LUCY",
+energy:4.2,
+era:5,
+genres:["록","얼터너티브","메탈"]
+},
+
+{
+title:"예뻤어",
+artist:"DAY6",
+energy:2.1,
+era:4,
+genres:["록","메탈"]
+},
+
+{
+title:"Tomboy",
+artist:"혁오",
+energy:3.4,
+era:4,
+genres:["록","메탈"]
+},
+
+{
+title:"어쩌다 마주친 그대",
+artist:"송골매",
+energy:3.9,
+era:1,
+genres:["록","메탈"]
+},
+
+{
+title:"스물다섯 스물하나",
+artist:"자우림",
+energy:4.7,
+era:2,
+genres:["록","메탈"]
+},
+
+{
+title:"Try",
+artist:"P!nk",
+energy:3.7,
+era:2,
+genres:["록","메탈"]
+},
+
+{
+title:"Blinding Lights",
+artist:"The Weeknd",
+energy:4.0,
+era:5,
+genres:["일렉트로닉","POP"]
+},
+
+{
+title:"Attention",
+artist:"Charlie Puth",
+energy:2.7,
+era:4,
+genres:["일렉트로닉","POP"]
+},
+
+{
+title:"Bad Habits",
+artist:"Ed Sheeran",
+energy:3.4,
+era:5,
+genres:["POP"]
+},
+
+{
+title:"Heart of Glass",
+artist:"Blondie",
+energy:3.1,
+era:1,
+genres:["일렉트로닉","POP"]
+},
+
+{
+title:"바람이 불어오는 곳",
+artist:"김광석",
+energy:4.2,
+era:0.3,
+genres:["발라드","포크","블루스"]
+},
+
+{
+title:"사랑하기 때문에",
+artist:"유재하",
+energy:4.9,
+era:0.2,
+genres:["발라드"]
+},
+
+{
+title:"Don't look back in anger",
+artist:"Oasis",
+energy:4,
+era:0.1,
+genres:["록","메탈"]
+},
+
+{
+title:"아로하",
+artist:"쿨",
+energy:3.5,
+era:2,
+genres:["발라드"]
+},
+
+{
+title:"내사랑 내곁에",
+artist:"김현식",
+energy:1,
+era:1,
+genres:["발라드"]
+},
+
+{
+title:"젊은 그대",
+artist:"김수철",
+energy:4.6,
+era:1,
+genres:["록","메탈"]
+}
+
+];
+
+const genreGroups = [
+
+["발라드","R&B","얼터너티브","포크","블루스"],
+
+["POP","댄스","힙합","록"],
+
+["얼터너티브","메탈","일렉트로닉","록"]
+
+];
+
+let selectedGenres = [];
+let likedSongs = [];
+let dislikedSongs = [];
+let recommendedSongs = [];
+
+const genreWrap =
+document.getElementById("genreWrap");
+
+const musicGrid =
+document.getElementById("musicGrid");
+
+const genres =
+[...new Set(songs.flatMap(s=>s.genres))];
+
+genres.forEach(genre=>{
+
+const btn =
+document.createElement("button");
+
+btn.className = "genre-btn";
+btn.innerText = genre;
+
+btn.onclick = ()=>{
+
+btn.classList.toggle("active");
+
+if(selectedGenres.includes(genre)){
+
+selectedGenres =
+selectedGenres.filter(g=>g!==genre);
+
+}else{
+
+selectedGenres.push(genre);
+
+}
+
+};
+
+genreWrap.appendChild(btn);
+
+});
+
+function getGenreSimilarity(a,b){
+
+let score = 0;
+
+a.forEach(g1=>{
+
+b.forEach(g2=>{
+
+if(g1===g2){
+
+score += 1;
+
+}
+
+genreGroups.forEach(group=>{
+
+if(group.includes(g1)
+&&
+group.includes(g2)
+&&
+g1!==g2){
+
+score += 0.6;
+
+}
+
+});
+
+});
+
+});
+
+return score / Math.max(a.length,b.length);
+
+}
+
+function getPreference(){
+
+// 초기 상태
+if(
+likedSongs.length===0 &&
+dislikedSongs.length===0
+){
+
+return {
+
+energy:3,
+era:3,
+genres:selectedGenres
+
+};
+
+}
+
+// 좋아요 가중치
+const likeWeight = 1;
+
+// 싫어요 가중치
+const dislikeWeight = -0.2;
+
+// ===== energy 계산 =====
+
+let energySum = 0;
+let energyWeight = 0;
+
+likedSongs.forEach(song=>{
+
+energySum += song.energy * likeWeight;
+energyWeight += likeWeight;
+
+});
+
+dislikedSongs.forEach(song=>{
+
+energySum += song.energy * dislikeWeight;
+energyWeight += Math.abs(dislikeWeight);
+
+});
+
+let energy =
+energySum / energyWeight;
+
+// ===== era 계산 =====
+
+let eraSum = 0;
+let eraWeight = 0;
+
+likedSongs.forEach(song=>{
+
+eraSum += song.era * likeWeight;
+eraWeight += likeWeight;
+
+});
+
+dislikedSongs.forEach(song=>{
+
+eraSum += song.era * dislikeWeight;
+eraWeight += Math.abs(dislikeWeight);
+
+});
+
+let era =
+eraSum / eraWeight;
+
+// ===== 장르 계산 =====
+
+let genres = [];
+
+// 좋아요 장르 강하게 반영
+likedSongs.forEach(song=>{
+
+song.genres.forEach(g=>{
+
+genres.push(g);
+
+});
+
+});
+
+// 싫어요 장르는 일부 제거
+dislikedSongs.forEach(song=>{
+
+song.genres.forEach(g=>{
+
+// 20% 확률로만 추가
+if(Math.random() > 0.8){
+
+genres.push("DISLIKE_" + g);
+
+}
+
+});
+
+});
+
+return {
+
+energy,
+era,
+genres
+
+};
+
+}
+
+function recommendSongs(){
+
+const pref =
+getPreference();
+
+let candidates =
+songs.filter(song=>{
+
+if(likedSongs.includes(song))
+return false;
+
+if(dislikedSongs.includes(song))
+return false;
+
+return true;
+
+});
+
+candidates.forEach(song=>{
+
+const genreScore =
+getGenreSimilarity(
+pref.genres,
+song.genres
+);
+
+const energyScore =
+1 -
+Math.abs(
+pref.energy -
+song.energy
+)/5;
+
+const eraScore =
+1 -
+Math.abs(
+pref.era -
+song.era
+)/5;
+
+song.finalScore =
+genreScore*0.55
++
+energyScore*0.25
++
+eraScore*0.20;
+
+});
+
+candidates.sort((a,b)=>
+b.finalScore-a.finalScore
+);
+
+recommendedSongs =
+candidates.slice(0,5);
+
+renderSongs();
+
+updateAnalysis();
+
+}
+
+function renderSongs(){
+
+musicGrid.innerHTML = "";
+
+recommendedSongs.forEach(song=>{
+
+const card =
+document.createElement("div");
+
+card.className = "card";
+
+card.innerHTML = `
+
+<div class="song-title">
+${song.title}
+</div>
+
+<div class="artist">
+${song.artist}
+</div>
+
+<div class="tags">
+
+${song.genres.map(g=>
+`<div class="tag">${g}</div>`
+).join("")}
+
+</div>
+
+<div class="actions">
+
+<button class="like-btn">
+👍 좋아요
+</button>
+
+<button class="dislike-btn">
+👎 싫어요
+</button>
+
+</div>
+
+
+
+`;
+
+card.querySelector(".like-btn")
+.onclick = ()=>{
+
+likedSongs.push(song);
+
+card.style.opacity = "0.5";
+
+updateAnalysis();
+
+};
+
+card.querySelector(".dislike-btn")
+.onclick = ()=>{
+
+dislikedSongs.push(song);
+
+card.style.opacity = "0.5";
+
+updateAnalysis();
+
+};
+
+musicGrid.appendChild(card);
+
+});
+
+document.getElementById("recommendBtn")
+.style.display = "inline-block";
+
+}
+
+function updateAnalysis(){
+
+const pref =
+getPreference();
+
+const energyPercent =
+(pref.energy / 5) * 100;
+
+const eraPercent =
+(pref.era / 5) * 100;
+
+document.getElementById("energyBar")
+.style.width =
+energyPercent + "%";
+
+document.getElementById("eraBar")
+.style.width =
+eraPercent + "%";
+
+const genreCount = {};
+
+likedSongs.forEach(song=>{
+
+song.genres.forEach(g=>{
+
+genreCount[g] =
+(genreCount[g] || 0) + 1;
+
+});
+
+});
+
+const sortedGenres =
+Object.entries(genreCount)
+.sort((a,b)=>b[1]-a[1]);
+
+const ranking =
+document.getElementById("genreRanking");
+
+if(sortedGenres.length===0){
+
+ranking.innerHTML =
+`
+<div class="empty">
+좋아요 데이터를 분석 중입니다.
+</div>
+`;
+
+return;
+
+}
+
+ranking.innerHTML =
+sortedGenres.map(g=>
+`
+<div class="rank-tag">
+${g[0]} (${g[1]})
+</div>
+`
+).join("");
+
+}
+
+document.getElementById("startBtn")
+.onclick = ()=>{
+
+recommendSongs();
+
+};
+
+document.getElementById("recommendBtn")
+.onclick = ()=>{
+
+recommendSongs();
+
+};
+
+</script>
+
+</body>
+</html>
